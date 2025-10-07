@@ -6,7 +6,7 @@
  * (the "License"); you may not use this file except in compliance with
  * the License.  You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,11 +31,18 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.util.StandardValidators;
 import org.nats.Connection;
 
+// Perubahan 1: Tambahkan import untuk SLF4J Logger
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  *
  * @author Matthew Ring
  */
 public abstract class AbstractNatsProcessor extends AbstractProcessor {
+    
+    // Perubahan 2: Inisialisasi logger SLF4J
+    private static final Logger logger = LoggerFactory.getLogger(AbstractNatsProcessor.class);
 
     private static final String SINGLE_BROKER_REGEX = ".*?\\:\\d{3,5}";
     private static final String BROKER_REGEX = SINGLE_BROKER_REGEX + "(?:,\\s*" + SINGLE_BROKER_REGEX + ")*";
@@ -111,8 +118,8 @@ public abstract class AbstractNatsProcessor extends AbstractProcessor {
         try {
             connection.close(true);
         } catch (IOException ex) {
-            // TODO: more elaborate handling needed?
-            getLogger().warn("Failed to close NATS connection.", ex);
+            // Perubahan 3: Gunakan logger SLF4J yang baru
+            logger.warn("Failed to close NATS connection.", ex);
         }
     }
 

@@ -6,7 +6,7 @@
  * (the "License"); you may not use this file except in compliance with
  * the License.  You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,10 +49,17 @@ import org.apache.nifi.stream.io.util.NonThreadSafeCircularBuffer;
 import org.apache.nifi.util.LongHolder;
 import org.nats.Connection;
 
+// Perubahan 1: Tambahkan import untuk SLF4J Logger
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @SupportsBatching
 @Tags({ "NATS", "Messaging", "Put", "Send", "Message", "PubSub" })
 @CapabilityDescription("Sends the contents of a FlowFile as a message to NATS Messaging")
 public class PutNats extends AbstractNatsProcessor {
+
+    // Perubahan 2: Inisialisasi logger SLF4J
+    private static final Logger logger = LoggerFactory.getLogger(PutNats.class);
 
     public static final AllowableValue DELIVERY_BEST_EFFORT = new AllowableValue("0", "Best Effort", "FlowFile will be routed to success after"
         + " successfully writing the content to a NATS node, without waiting for a response. This provides the best performance but may result"
@@ -199,9 +206,10 @@ public class PutNats extends AbstractNatsProcessor {
 
                 session.getProvenanceReporter().send(flowFile, "nats://" + topic);
                 session.transfer(flowFile, REL_SUCCESS);
-                getLogger().info("Successfully sent {} to NATS in {} millis", new Object[] { flowFile, TimeUnit.NANOSECONDS.toMillis(nanos) });
+                // Perubahan 3: Gunakan logger SLF4J yang baru di semua panggilan
+                logger.info("Successfully sent {} to NATS in {} millis", new Object[] { flowFile, TimeUnit.NANOSECONDS.toMillis(nanos) });
             } catch (final Exception e) {
-                getLogger().error("Failed to send {} to NATS due to {}; routing to failure", new Object[] { flowFile, e });
+                logger.error("Failed to send {} to NATS due to {}; routing to failure", new Object[] { flowFile, e });
                 session.transfer(flowFile, REL_FAILURE);
                 error = true;
             } finally {
@@ -325,7 +333,7 @@ public class PutNats extends AbstractNatsProcessor {
                 final long nanos = System.nanoTime() - start;
                 session.getProvenanceReporter().send(flowFile, "nats://" + topic, "Sent " + messagesSent.get() + " messages");
                 session.transfer(flowFile, REL_SUCCESS);
-                getLogger().info("Successfully sent {} messages to NATS for {} in {} millis", new Object[] { messagesSent.get(), flowFile, TimeUnit.NANOSECONDS.toMillis(nanos) });
+                logger.info("Successfully sent {} messages to NATS for {} in {} millis", new Object[] { messagesSent.get(), flowFile, TimeUnit.NANOSECONDS.toMillis(nanos) });
             } catch (final ProcessException pe) {
                 error = true;
 
@@ -335,14 +343,14 @@ public class PutNats extends AbstractNatsProcessor {
                 final long offset = lastMessageOffset.get();
                 if (offset == 0L) {
                     // all of the messages failed to send. Route FlowFile to failure
-                    getLogger().error("Failed to send {} to NATS due to {}; routing to fialure", new Object[] { flowFile, pe.getCause() });
+                    logger.error("Failed to send {} to NATS due to {}; routing to failure", new Object[] { flowFile, pe.getCause() });
                     session.transfer(flowFile, REL_FAILURE);
                 } else {
                     // Some of the messages were sent successfully. We want to split off the successful messages from the failed messages.
                     final FlowFile successfulMessages = session.clone(flowFile, 0L, offset);
                     final FlowFile failedMessages = session.clone(flowFile, offset, flowFile.getSize() - offset);
 
-                    getLogger().error("Successfully sent {} of the messages from {} but then failed to send the rest. Original FlowFile split into"
+                    logger.error("Successfully sent {} of the messages from {} but then failed to send the rest. Original FlowFile split into"
                         + " two: {} routed to 'success', {} routed to 'failure'. Failure was due to {}", new Object[] {
                         messagesSent.get(), flowFile, successfulMessages, failedMessages, pe.getCause() });
 
